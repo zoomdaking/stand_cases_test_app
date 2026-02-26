@@ -1,10 +1,10 @@
 import axios from 'axios';
 
 export const api = axios.create({
-  baseURL: 'https://api.football-data.org/v4',
+  baseURL: 'http://81.163.27.191:8000',
   timeout: 10000,
   headers: {
-    'X-Auth-Token': '86fb703758d940a9934d4d195a30bd89',
+    Accept: 'application/json',
   },
 });
 

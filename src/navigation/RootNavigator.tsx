@@ -15,12 +15,12 @@ const RootNavigator: FC = () => {
       <RootStack.Screen
         name="HomeScreen"
         component={HomeScreen}
-        options={{ title: 'Список команд' }}
+        options={{ title: 'Список' }}
       />
       <RootStack.Screen
         name="DetailsScreen"
         component={DetailsScreen}
-        options={{ title: 'О команде' }}
+        options={{ title: 'Детальная' }}
       />
     </RootStack.Navigator>
   );

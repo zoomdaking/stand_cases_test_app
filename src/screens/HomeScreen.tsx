@@ -1,80 +1,179 @@
-import React, { FC, useCallback, useEffect } from 'react';
+import React, { FC, useEffect, useState } from 'react';
 import {
   View,
   Text,
   Button,
   StyleSheet,
   FlatList,
-  Image,
-  TouchableOpacity,
   ActivityIndicator,
+  TouchableOpacity,
 } from 'react-native';
 import {
-  fetchTeams,
-  selectTeams,
-  selectTeamsLoading,
-  selectTeamsPagination,
-} from '../store/teamsSlice';
+  fetchSessions,
+  selectFilterUrlValue,
+  selectFilterValue,
+  selectSessions,
+  selectSessionsLoading,
+  selectSessionsPagination,
+  selectSortValue,
+  setFilter,
+} from '../store/sessionsSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { RootStackScreenProps } from '../navigation/types';
-import { useNavigation } from '@react-navigation/native';
+import { SheetManager } from 'react-native-actions-sheet';
+import { SessionItem } from '../types/session.ts';
+import ListItem from './components/ListItem.tsx';
+import modals from '../constants/modals.ts';
 
 const HomeScreen: FC<RootStackScreenProps<'HomeScreen'>> = ({}) => {
-  const navigation = useNavigation();
   const dispatch = useAppDispatch();
-  const teams = useAppSelector(selectTeams);
-  const loading = useAppSelector(selectTeamsLoading);
+  const sessions = useAppSelector(selectSessions);
+  const sortValue = useAppSelector(selectSortValue);
+  const filterValue = useAppSelector(selectFilterValue);
+  const filterUrlValue = useAppSelector(selectFilterUrlValue);
+  const loading = useAppSelector(selectSessionsLoading);
 
-  const { page, hasMore } = useAppSelector(selectTeamsPagination);
+  const { page, hasMore } = useAppSelector(selectSessionsPagination);
+
+  const [sessionsData, setSessionsData] = useState<SessionItem[]>([]);
 
   useEffect(() => {
-    dispatch(fetchTeams({ page: 1 }));
+    dispatch(fetchSessions({ page: 1 }));
   }, [dispatch]);
 
-  const onOpenTeam = useCallback(
-    (id: number) => {
-      navigation.navigate('DetailsScreen', { id });
-    },
-    [navigation],
-  );
+  useEffect(() => {
+    if (!filterValue && !sortValue) {
+      setSessionsData(sessions);
+    } else {
+      let finalList: SessionItem[] = [];
 
-  const onNext = useCallback(() => {
-    dispatch(fetchTeams({ page: page + 1 }));
-  }, [dispatch, page]);
+      if (filterValue) {
+        finalList = [...sessions].filter(f => {
+          switch (filterValue) {
+            case 'jsErrors':
+              return f.stats.jsErrors > 0;
+            case 'failedRequests':
+              return f.stats.failedRequests > 0;
+            case 'pendingRequests':
+              return f.stats.pendingRequests > 0;
+            case 'rageClicks':
+              return f.stats.rageClicks > 0;
+            case 'deadClicks':
+              return f.stats.deadClicks > 0;
+            case 'corrupted':
+              return f.flags.corrupted;
+            case 'url':
+              return (
+                filterUrlValue &&
+                (f.entryUrl.includes(filterUrlValue) ||
+                  f.lastRoute.includes(filterUrlValue))
+              );
+            default:
+              return false;
+          }
+        });
+      }
 
-  const onPrev = useCallback(() => {
-    if (page > 1) {
-      dispatch(fetchTeams({ page: page - 1 }));
+      if (sortValue) {
+        finalList = [...(!filterValue ? sessions : finalList)].sort((a, b) => {
+          const { by, type } = sortValue;
+          const modifier = type === 'ASC' ? 1 : -1;
+
+          switch (by) {
+            case 'time':
+              return modifier * (a.startedAt - b.startedAt);
+            case 'severity':
+              return modifier * (a.severity - b.severity);
+            default:
+              return 0;
+          }
+        });
+      }
+
+      setSessionsData(finalList);
     }
-  }, [dispatch, page]);
+  }, [sessions, filterValue, sortValue, filterUrlValue]);
+
+  const onNext = () => {
+    dispatch(fetchSessions({ page: page + 1 }));
+  };
+
+  const onPrev = () => {
+    if (page > 1) {
+      dispatch(fetchSessions({ page: page - 1 }));
+    }
+  };
+
+  const onClearFilters = () => {
+    setSessionsData(sessions);
+    dispatch(setFilter({ filterBy: undefined, filterUrlValue: '' }));
+  };
+
+  const onOpenSortModal = async () => {
+    await SheetManager.show(modals.Sort, {
+      payload: {
+        onClear: () => {},
+        onClose: () => SheetManager.hide(modals.Sort),
+        onApply: () => {},
+      },
+    });
+  };
+
+  const onOpenFilterModal = async () => {
+    await SheetManager.show(modals.Filter, {
+      payload: {
+        onClear: () => {},
+        onClose: () => SheetManager.hide(modals.Filter),
+        onApply: () => {},
+      },
+    });
+  };
+
+  const isLoading = loading && sessionsData.length === 0;
+  const isEmpty = !loading && sessionsData.length === 0;
 
   return (
     <View style={styles.container}>
-      {loading && teams.length === 0 ? (
-        <ActivityIndicator size="large" />
-      ) : (
+      {isLoading && <ActivityIndicator size="large" />}
+      {isEmpty && (
+        <View style={styles.emptyView}>
+          <Text style={styles.emptyText}>Список пуст</Text>
+          {filterValue && (
+            <TouchableOpacity
+              style={styles.clearButtonTouch}
+              onPress={onClearFilters}
+            >
+              <Text style={styles.clearButtonText}>Сбросить фильтры</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+      {!isLoading && !isEmpty && (
         <>
           <FlatList
-            data={teams}
+            data={sessionsData}
             keyExtractor={item => String(item.id)}
             contentContainerStyle={styles.listContent}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.item}
-                onPress={() => onOpenTeam(item.id)}
-              >
-                {item.crest ? (
-                  <Image
-                    source={{ uri: item.crest }}
-                    style={styles.logo}
-                    resizeMode="contain"
-                  />
-                ) : (
-                  <View style={[styles.logo, styles.logoPlaceholder]} />
-                )}
-                <Text style={styles.itemTitle}>{item.name}</Text>
-              </TouchableOpacity>
-            )}
+            ListHeaderComponent={
+              <View style={styles.filtersView}>
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  style={styles.filterButton}
+                  onPress={onOpenSortModal}
+                >
+                  <Text style={styles.filterButtonText}>Сортировать</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  style={styles.filterButton}
+                  onPress={onOpenFilterModal}
+                >
+                  <Text style={styles.filterButtonText}>Фильтровать</Text>
+                </TouchableOpacity>
+              </View>
+            }
+            renderItem={item => <ListItem item={item} />}
           />
           <View style={styles.pagination}>
             <Button
@@ -101,32 +200,55 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     justifyContent: 'center',
   },
+  emptyView: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: {
+    fontSize: 20,
+  },
+  filtersView: {
+    flex: 1,
+    flexDirection: 'row',
+    marginBottom: 8,
+    columnGap: 16,
+  },
+  filterButton: {
+    flex: 1,
+    backgroundColor: '#8c8c8c',
+    alignItems: 'center',
+    padding: 8,
+    borderRadius: 8,
+  },
+  filterButtonText: {
+    color: '#FFFFFF',
+    textTransform: 'uppercase',
+  },
   title: {
     fontSize: 20,
     marginBottom: 12,
   },
   listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
+    padding: 16,
+    rowGap: 4,
   },
   item: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
+    alignItems: 'flex-end',
+    padding: 8,
+    columnGap: 24,
+    backgroundColor: '#e5e5e5',
+    borderRadius: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: '#ddd',
   },
-  itemTitle: {
+  itemColumn: {
+    flexDirection: 'column',
+  },
+  itemText: {
     fontSize: 16,
-    marginLeft: 12,
     flexShrink: 1,
-  },
-  logo: {
-    width: 32,
-    height: 32,
-  },
-  logoPlaceholder: {
-    backgroundColor: '#eee',
   },
   pagination: {
     flexDirection: 'row',
@@ -147,6 +269,22 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginHorizontal: 20,
     textAlign: 'center',
+  },
+  clearButtonText: {
+    fontSize: 14,
+    color: '#FFFFFF',
+    fontWeight: '400',
+    textAlign: 'center',
+  },
+  clearButtonTouch: {
+    justifyContent: 'center',
+    backgroundColor: '#000000',
+    paddingHorizontal: 16,
+    marginTop: 16,
+    height: 43,
+    borderRadius: 90,
+    borderColor: '#000000',
+    borderWidth: 1,
   },
 });
 
