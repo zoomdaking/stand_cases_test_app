@@ -2882,9 +2882,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"FootballTestApp@workspace:.":
+"StandCasesTestApp@workspace:.":
   version: 0.0.0-use.local
-  resolution: "FootballTestApp@workspace:."
+  resolution: "StandCasesTestApp@workspace:."
   dependencies:
     "@babel/core": "npm:^7.25.2"
     "@babel/preset-env": "npm:^7.25.3"

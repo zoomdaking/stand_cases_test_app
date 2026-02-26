@@ -1,4 +1,4 @@
-package com.footballtestapp
+package com.test.standcasesapp
 
 import android.app.Application
 import com.facebook.react.PackageList

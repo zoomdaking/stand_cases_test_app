@@ -77,9 +77,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.footballtestapp"
+    namespace "com.test.standcasesapp"
     defaultConfig {
-        applicationId "com.footballtestapp"
+        applicationId "com.test.standcasesapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
