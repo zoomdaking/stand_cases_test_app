@@ -126,3 +126,24 @@ export interface User {
   id: string;
   locale: string;
 }
+
+export interface SessionCluster {
+  sessionId: string;
+  similarity: number;
+  diff: DiffResult[];
+}
+
+export type DiffResult = {
+  type: 'same' | 'insert' | 'delete' | 'replace';
+  valueA?: string;
+  valueB?: string;
+  positionA?: number;
+  positionB?: number;
+};
+
+export interface SessionSequence {
+  sessionId: string;
+  sequence: string[];
+  startTime: number;
+  duration: number;
+}
