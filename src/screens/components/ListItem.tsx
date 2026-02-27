@@ -26,12 +26,12 @@ const ListItem: FC<Props> = ({ item: { item } }) => {
       ? 'yellow'
       : 'green';
 
-  const onOpenTeam = useCallback(() => {
-    navigation.navigate('DetailsScreen', { id: item.id });
-  }, [item.id, navigation]);
+  const onOpenDetails = useCallback(() => {
+    navigation.navigate('DetailsScreen', { id: item.id, session: item });
+  }, [item, navigation]);
 
   return (
-    <TouchableOpacity style={styles.item} onPress={onOpenTeam}>
+    <TouchableOpacity style={styles.item} onPress={onOpenDetails}>
       <View style={styles.itemColumn}>
         <Text style={styles.itemText}>ID: {item.id}</Text>
         <Text style={styles.itemText}>

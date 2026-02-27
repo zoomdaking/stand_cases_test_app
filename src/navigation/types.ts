@@ -1,8 +1,12 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { SessionItem } from '../types/session.ts';
 
 export type RootStackParamList = {
   HomeScreen: undefined;
-  DetailsScreen: { id: string };
+  DetailsScreen: {
+    session: SessionItem;
+    id: string;
+  };
 };
 
 declare global {

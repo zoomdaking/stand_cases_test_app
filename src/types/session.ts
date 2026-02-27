@@ -35,6 +35,10 @@ export interface SessionResponseData {
   items: SessionData[];
 }
 
+export interface SessionItem extends SessionData {
+  severity: number;
+}
+
 export interface SessionData {
   id: string;
   startedAt: number;
@@ -44,10 +48,6 @@ export interface SessionData {
   eventCount: number;
   stats: Stats;
   flags: Flags;
-}
-
-export interface SessionItem extends SessionData {
-  severity: number;
 }
 
 export interface Stats {
@@ -70,10 +70,10 @@ export interface SessionDetailsType {
   endedAt: number;
   user: User;
   device: Device;
-  events: Event[];
+  events: SessionEvent[];
 }
 
-export interface Event {
+export interface SessionEvent {
   eventId: string;
   ts: number;
   type: string;
